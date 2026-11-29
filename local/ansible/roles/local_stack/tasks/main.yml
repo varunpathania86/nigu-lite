@@ -60,12 +60,16 @@
     return_content: true
     status_code: 200
   register: local_route
+  retries: 30
+  delay: 2
+  until: local_route.status == 200
 
 - name: Verify Garage health
   community.docker.docker_container_exec:
     container: "{{ local_project_name }}-garage-1"
     command: /garage status
   register: garage_status
+  changed_when: false
 
 - name: Confirm expected route identity
   ansible.builtin.assert:

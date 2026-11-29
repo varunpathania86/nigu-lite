@@ -12,7 +12,7 @@ if ! docker image inspect "$LOCAL_OPS_IMAGE" >/dev/null 2>&1; then
 fi
 
 docker run --rm \
-  --network host \
+  --network "$LOCAL_NETWORK" \
   --user "$(id -u):$(id -g)" \
   --volume "$LOCAL_ROOT:/workspace:ro" \
   --volume "$LOCAL_SSH:/ssh:ro" \
@@ -20,4 +20,5 @@ docker run --rm \
   --env ANSIBLE_PRIVATE_KEY_FILE=/ssh/id_ed25519 \
   --env ANSIBLE_HOST_KEY_CHECKING=True \
   "$LOCAL_OPS_IMAGE" \
-  -i local/ansible/inventory.ini local/ansible/playbook.yml
+  -i local/ansible/inventory.ini local/ansible/playbook.yml \
+  --skip-tags host_kernel

@@ -1,0 +1,135 @@
+---
+name: "{{ core_project_name }}"
+
+services:
+  mariadb:
+    image: "{{ mariadb_image }}"
+    environment:
+      MARIADB_ROOT_PASSWORD: "{{ core_mariadb_root_password }}"
+      MARIADB_ROOT_HOST: "{{ core_mariadb_root_host }}"
+    volumes:
+      - mariadb-data:/var/lib/mysql
+      - ./mariadb/init-tenants.sql:/docker-entrypoint-initdb.d/10-init-tenants.sql:ro
+    networks: [data]
+    mem_limit: 1536m
+    cpus: "1.50"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  lldap:
+    image: "{{ lldap_image }}"
+    environment:
+      LLDAP_JWT_SECRET: "{{ core_lldap_jwt_secret }}"
+      LLDAP_LDAP_USER_PASS: "{{ core_lldap_admin_password }}"
+      LLDAP_LDAP_BASE_DN: "{{ core_lldap_base_dn }}"
+      LLDAP_KEY_SEED: "{{ core_lldap_jwt_secret }}"
+    volumes:
+      - lldap-data:/data
+    networks: [data, edge]
+    mem_limit: 64m
+    cpus: "0.20"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "/app/lldap", "healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  authelia:
+    image: "{{ authelia_image }}"
+    volumes:
+      - ./authelia:/config
+    networks: [edge, data]
+    depends_on:
+      lldap:
+        condition: service_healthy
+    mem_limit: 96m
+    cpus: "0.30"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9091/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  wg-portal:
+    image: "{{ wg_portal_image }}"
+    cap_add:
+      - NET_ADMIN
+    volumes:
+      - ./wg-portal/config.yml:/app/config/config.yml:ro
+      - wg-portal-data:/app/data
+      - /etc/wireguard:/etc/wireguard
+    networks: [edge]
+    mem_limit: 64m
+    cpus: "0.20"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  beszel:
+    image: "{{ beszel_image }}"
+    environment:
+      APP_URL: "https://beszel.{{ core_public_domain }}:{{ core_edge_port }}"
+    volumes:
+      - beszel-data:/beszel_data
+    networks: [edge]
+    mem_limit: 96m
+    cpus: "0.30"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "/beszel", "health", "--url", "http://127.0.0.1:8090"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  dozzle:
+    image: "{{ dozzle_image }}"
+    environment:
+      DOZZLE_NO_ANALYTICS: "1"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks: [edge]
+    mem_limit: 64m
+    cpus: "0.20"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "/dozzle", "healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  dbgate:
+    image: "{{ dbgate_image }}"
+    environment:
+      WEB_ROOT: /
+    networks: [edge, data]
+    mem_limit: 256m
+    cpus: "0.50"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000').then(r=>{if(!r.ok)process.exit(1)})"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+networks:
+  edge:
+    name: "{{ core_edge_network }}"
+    external: true
+  data:
+    name: "{{ core_data_network }}"
+    external: true
+
+volumes:
+  mariadb-data:
+  lldap-data:
+  wg-portal-data:
+  beszel-data:

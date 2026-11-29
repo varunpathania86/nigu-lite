@@ -1,0 +1,23 @@
+---
+- name: Create Cloudflare render directory
+  ansible.builtin.file:
+    path: "{{ core_cloudflare_output }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Render Cloudflare API plan
+  ansible.builtin.template:
+    src: plan.json.j2
+    dest: "{{ core_cloudflare_output }}/plan.json"
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Validate Cloudflare dry-run record plan
+  ansible.builtin.assert:
+    that:
+      - core_cloudflare_dns_records | length > 0
+      - core_cloudflare_cache_rules is iterable
+    fail_msg: Cloudflare plan is incomplete

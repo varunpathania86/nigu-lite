@@ -34,14 +34,12 @@ if ! container_running; then
 fi
 
 known_hosts="$LOCAL_SSH/known_hosts"
-rm -f "$known_hosts"
 for _ in $(seq 1 60); do
-  if ssh -i "$LOCAL_SSH/id_ed25519" \
-    -o BatchMode=yes \
-    -o ConnectTimeout=2 \
-    -o StrictHostKeyChecking=accept-new \
-    -o UserKnownHostsFile="$known_hosts" \
-    -p "$LOCAL_SSH_PORT" ops@127.0.0.1 true >/dev/null 2>&1; then
+  if docker exec "$LOCAL_CONTAINER" systemctl is-active ssh >/dev/null 2>&1 &&
+    docker exec "$LOCAL_CONTAINER" systemctl is-active docker >/dev/null 2>&1; then
+    host_key="$(docker exec "$LOCAL_CONTAINER" cat /etc/ssh/ssh_host_ed25519_key.pub)"
+    printf 'nigu-local-vps %s\n' "$host_key" >"$known_hosts"
+    chmod 0644 "$known_hosts"
     echo "Local VPS simulator is ready on SSH port $LOCAL_SSH_PORT"
     exit 0
   fi
