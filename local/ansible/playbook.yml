@@ -7,3 +7,5 @@
       ansible.builtin.import_tasks: pre_tasks.yml
   roles:
     - local_stack
+    - platform
+    - cloudflare

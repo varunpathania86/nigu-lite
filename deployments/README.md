@@ -1,6 +1,6 @@
 # deployments
 
-> Validated VPS manifests and immutable deployment contracts. Owner: varunpathania86 · Status: active
+> Validated VPS manifests and immutable deployment contracts. Owner: varunpathania86 · Status: active (Stage 3)
 
 ## Overview
 
@@ -32,7 +32,8 @@ Run `make manifest-validate` to validate repository manifests and test tenants.
 ## Configuration
 
 Every key is explicit. There are no defaults. Production requires Cloudflare DNS and Let's Encrypt TLS.
-The local manifest uses self-signed TLS, no DNS provider and synthetic test tenants only.
+The local manifest uses self-signed TLS, no DNS provider, synthetic test tenants and all Stage 3
+core service selections.
 
 ## Operations
 

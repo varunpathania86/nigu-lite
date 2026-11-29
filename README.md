@@ -1,7 +1,7 @@
 # nigu-lite
 
 > Free, ad-supported ERPNext (India GST) and GibbonEdu hosting for many tenants on low-end VPSs.
-> Owner: varunpathania86 · Status: experimental (Stage 2 — local environment)
+> Owner: varunpathania86 · Status: experimental (Stage 3 — core platform)
 
 ## Overview
 
@@ -42,7 +42,7 @@ make lint       # pre-commit in an ephemeral Build Container
 make test-unit  # unit tests in an ephemeral Build Container
 make act-build  # execute the Build workflow through Act
 make local-up local-deploy  # start and configure the local VPS simulator
-make test-integration      # verify SSH, Docker, Traefik and Garage
+make test-integration      # verify SSH, Docker, edge, data, identity and backups
 make help       # all targets
 ```
 
@@ -61,8 +61,8 @@ make help       # all targets
 | [`versions.yml`](versions.yml), [`.tool-versions`](.tool-versions) | Image/artifact pins and CLI tool pins |
 
 The delivery flow is Workspace snapshot → ephemeral Build Container → registry → Operations Container →
-runtime. The Workspace Container does not build or deploy services. Stage 2 proves the Operations
-Container and a local simulator; production deployment remains out of scope.
+runtime. The Workspace Container does not build or deploy services. Stage 3 proves the Operations
+Container, local simulator and shared core services; production deployment remains out of scope.
 
 ## Configuration
 
@@ -72,7 +72,8 @@ personal data.
 ## Operations
 
 Production deployment remains out of scope. `make local-up local-deploy` starts the isolated simulator
-and serves `https://test-school-a.localhost:8443`; `make local-status` checks the complete local path.
+and core platform, then serves `https://test-school-a.localhost:8443`. `make local-status`,
+`make access-check VPS=local` and `make restore-test VPS=local` check the complete local path.
 
 ## Tests
 
@@ -84,5 +85,5 @@ and serves `https://test-school-a.localhost:8443`; `make local-status` checks th
 
 - [Contributing and conventions](docs/developer/getting-started.md)
 - [Baseline ADR](docs/adr/0001-platform-baseline.md)
-- [CI LLD](docs/lld/ci.md) · [Manifest LLD](docs/lld/tenant-manifest.md) · [Local environment LLD](docs/lld/local-environment.md)
+- [CI LLD](docs/lld/ci.md) · [Manifest LLD](docs/lld/tenant-manifest.md) · [Local environment LLD](docs/lld/local-environment.md) · [Core platform LLD](docs/lld/core-platform.md)
 - [Security policy](SECURITY.md) · [Licence: AGPL-3.0](LICENSE)

@@ -113,6 +113,12 @@ class SnapshotTests(unittest.TestCase):
             ).stdout.strip()
             self.assertEqual(staged_paths, "tracked.txt")
 
+    def test_build_container_uses_mounted_docker_socket_gid(self):
+        script = (ROOT / "scripts/act/run-build-container.sh").read_text(encoding="utf-8")
+        self.assertIn("--entrypoint stat", script)
+        self.assertIn('DOCKER_ARGS+=(--group-add "$MOUNTED_DOCKER_GID")', script)
+        self.assertNotIn("stat -c '%g' /var/run/docker.sock", script)
+
 
 class ReportTests(unittest.TestCase):
     def test_report_records_failures_and_is_self_contained(self):

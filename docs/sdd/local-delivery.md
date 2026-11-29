@@ -20,7 +20,7 @@
 
 ### 1.1 Purpose
 
-This document defines the Stage 2 development-to-operations boundary for local integration.
+This document defines the Stage 2–3 development-to-operations boundary for local integration.
 
 ### 1.2 Scope
 
@@ -31,7 +31,8 @@ services. Production workloads, public deployment and runtime platform clusters 
 
 The Workspace orchestrates Make targets. Build Containers create pinned local images. A disposable
 Operations Container runs Ansible over SSH into one persistent simulator. The simulator exposes only
-loopback SSH and HTTPS and hosts the Stage 2 Traefik, Nginx and Garage checks.
+loopback SSH and HTTPS. Stage 3 adds MariaDB, staff identity, protected operations tools and restic
+backups alongside the Stage 2 edge and Garage checks.
 
 ### 1.4 Definitions, Acronyms, and Abbreviations
 
@@ -63,8 +64,9 @@ flowchart LR
   O -->|"SSH + Ansible"| V
   V --> T["Traefik test edge"]
   V --> G[("Garage S3")]
+  V --> C["MariaDB + identity + ops"]
   class W,B,O tool
-  class V,T core
+  class V,T,C core
   class I,G data
   classDef core fill:#e1bee7,stroke:#6a1b9a,color:#1a1a1a
   classDef data fill:#b2dfdb,stroke:#00695c,color:#1a1a1a
@@ -77,6 +79,7 @@ flowchart LR
 - **Build Container:** builds and scans disposable local images.
 - **Operations Container:** runs pinned Ansible over SSH and retains no state.
 - **VPS simulator:** owns systemd, SSH, Docker, the test edge and persistent local volumes.
+- **Core platform:** owns internal MariaDB, identity, staff tools and encrypted S3 backups.
 
 ### 2.3 Design Rationale & Trade-Offs
 
@@ -86,8 +89,9 @@ the future option for kernel, firewall and WireGuard validation.
 
 ### 2.4 Deployment & Infrastructure Viewpoint
 
-The simulator publishes only `127.0.0.1:2222` and `127.0.0.1:8443`. Traefik and Garage run inside nested
-Docker. Garage is reachable only on an internal network; no S3 port is published on the host.
+The simulator publishes only `127.0.0.1:2222` and `127.0.0.1:8443`. Traefik and core services run
+inside nested Docker. MariaDB, identity and Garage expose only internal Compose networks; no database or
+S3 port is published on the host.
 
 ---
 
@@ -122,7 +126,8 @@ SSH or route health does not become ready.
 - Make targets: local simulator lifecycle and integration testing.
 - SSH: Operations Container to simulator, key authentication only.
 - HTTPS: host loopback to Traefik test route.
-- S3: internal Garage API; tests and future backups use the S3 contract.
+- S3: internal Garage API; tests and future backups use only the S3 contract.
+- Stage 3 adds MariaDB 11.8, LLDAP, Authelia, wg-portal, Beszel, Dozzle, DBGate and restic.
 
 ---
 

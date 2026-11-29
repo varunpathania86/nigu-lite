@@ -1,0 +1,71 @@
+---
+http:
+  routers:
+    auth:
+      rule: "Host(`auth.{{ core_public_domain }}`)"
+      entryPoints: [websecure]
+      service: authelia
+      tls: {}
+    vpn:
+      rule: "Host(`vpn.{{ core_public_domain }}`)"
+      entryPoints: [websecure]
+      middlewares: [secure-headers]
+      service: wg-portal
+      tls: {}
+    dbx:
+      rule: "Host(`dbx.{{ core_public_domain }}`)"
+      entryPoints: [websecure]
+      middlewares: [vpn-only, authelia, dbx-trusted-auth, secure-headers]
+      service: dbx
+      tls: {}
+    logs:
+      rule: "Host(`logs.{{ core_public_domain }}`)"
+      entryPoints: [websecure]
+      middlewares: [vpn-only, authelia, dbx-trusted-auth, secure-headers]
+      service: dozzle
+      tls: {}
+    beszel:
+      rule: "Host(`beszel.{{ core_public_domain }}`)"
+      entryPoints: [websecure]
+      middlewares: [authelia, secure-headers]
+      service: beszel
+      tls: {}
+  middlewares:
+    vpn-only:
+      ipAllowList:
+        sourceRange:
+          - "{{ core_wireguard_subnet }}"
+    authelia:
+      forwardAuth:
+        address: http://authelia:9091/api/authz/forward-auth
+        trustForwardHeader: true
+        authResponseHeaders:
+          - Remote-User
+          - Remote-Groups
+          - Remote-Email
+          - Remote-Name
+    dbx-trusted-auth:
+      headers:
+        customRequestHeaders:
+          X-DBX-Auth: "{{ core_dbx_trusted_auth_secret }}"
+    secure-headers:
+      headers:
+        frameDeny: true
+        contentTypeNosniff: true
+        browserXssFilter: true
+  services:
+    authelia:
+      loadBalancer:
+        servers: [{url: "http://authelia:9091"}]
+    wg-portal:
+      loadBalancer:
+        servers: [{url: "http://wg-portal:8080"}]
+    dbx:
+      loadBalancer:
+        servers: [{url: "http://dbgate:3000"}]
+    dozzle:
+      loadBalancer:
+        servers: [{url: "http://dozzle:8080"}]
+    beszel:
+      loadBalancer:
+        servers: [{url: "http://beszel:8090"}]

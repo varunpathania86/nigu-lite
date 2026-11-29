@@ -31,6 +31,7 @@ updated: 2026-11-23
    disposable Build Containers; the Workspace Container does not perform the build work.
 6. For local delivery work, run `make local-up local-deploy test-integration`. Expect
    `https://test-school-a.localhost:8443` to return the Nginx welcome page and Garage to be healthy.
+   Stage 3 also requires all core services, MariaDB vector support and the backup restore drill.
 7. Commit with a plain sentence, e.g. `Added tenant manifest validator` (≤ 72 characters, no `feat:`
    prefix, no AI `Co-authored-by` trailers). The `commit-msg` hook checks this.
 8. Open a PR from the template; it is squash-merged with the PR title as the commit message.
@@ -38,7 +39,7 @@ updated: 2026-11-23
 ## Verify
 
 `make lint test-unit` passes, `make test-integration` passes against a running simulator, and
-`make check-docs` reports nothing.
+`make access-check VPS=local restore-test VPS=local` passes. `make check-docs` reports nothing.
 
 ## Rollback / recovery
 

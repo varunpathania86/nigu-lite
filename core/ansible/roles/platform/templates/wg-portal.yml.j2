@@ -1,0 +1,36 @@
+---
+core:
+  admin_user: admin@nigu.test
+  admin_password: "{{ core_wg_portal_admin_password }}"
+  self_provisioning_allowed: true
+  import_existing: false
+web:
+  site_title: nigu-lite VPN
+  site_company_name: nigu-lite
+  listening_address: ":8080"
+  external_url: "https://vpn.{{ core_public_domain }}:{{ core_edge_port }}"
+  csrf_secret: "{{ core_wg_portal_csrf_secret }}"
+  session_secret: "{{ core_wg_portal_session_secret }}"
+backend:
+  default: local
+database:
+  type: sqlite
+  dsn: /app/data/wg-portal.db
+  encryption_passphrase: "{{ core_wg_portal_session_secret }}"
+auth:
+  oidc:
+    - provider_name: authelia
+      display_name: nigu-lite
+      base_url: "{{ core_oidc_internal_url }}"
+      client_id: wg-portal
+      client_secret: "{{ core_wg_portal_oidc_client_secret }}"
+      registration_enabled: true
+      allowed_user_groups:
+        - admin
+        - ops
+      field_map:
+        user_identifier: sub
+        email: email
+        user_groups: groups
+      admin_mapping:
+        admin_group_regex: ^admin$

@@ -61,7 +61,13 @@ fi
 DOCKER_ARGS=()
 if [[ "$TARGET" == "ci-module" || "$TARGET" == "ci-iac" || "$TARGET" == "ci-publish" ]]; then
   DOCKER_ARGS+=(--volume /var/run/docker.sock:/var/run/docker.sock)
-  DOCKER_ARGS+=(--group-add "$(stat -c '%g' /var/run/docker.sock)")
+  MOUNTED_DOCKER_GID="$(
+    docker run --rm \
+      --entrypoint stat \
+      --volume /var/run/docker.sock:/var/run/docker.sock \
+      "$IMAGE" -c '%g' /var/run/docker.sock
+  )"
+  DOCKER_ARGS+=(--group-add "$MOUNTED_DOCKER_GID")
 fi
 NETWORK=none
 [[ "$TARGET" == "ci-publish" ]] && NETWORK=host
