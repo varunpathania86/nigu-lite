@@ -22,7 +22,8 @@ HOST_PYTHON ?= python3
 	manifest-validate ci-catalog ci-plan ci-quality ci-test-unit ci-scan ci-module ci-reviewdog ci-review-summary ci-report \
 	ci-security-reports ci-allure ci-pages-index ci-report-dir \
 	act-build act-iac act-publish registry-up registry-status registry-down deploy tenant-package image-build \
-	local-up local-deploy local-status local-down local-reset test-integration
+	local-up local-deploy local-status local-down local-reset test-integration \
+	db-shell s3-ls s3-check backup-now restore-test access-check
 
 help: ## List targets
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -251,6 +252,29 @@ local-reset: ## Remove the simulator, local network and local named volumes
 
 test-integration: local-deploy ## Run local simulator integration tests
 	$(PYTHON) -m unittest discover --start-directory tests/integration --top-level-directory . --verbose
+
+db-shell: ## Open MariaDB for an explicitly selected VPS and database
+	@test -n "$(VPS)" && test -n "$(DB)" || (echo "VPS= and DB= are required" >&2; exit 2)
+	VPS="$(VPS)" DB="$(DB)" bash core/scripts/db-shell.sh
+
+s3-ls: ## List object-store backups for an explicitly selected VPS
+	@test -n "$(VPS)" || (echo "VPS= is required" >&2; exit 2)
+	VPS="$(VPS)" bash core/scripts/s3-ls.sh
+
+s3-check: ## Verify S3 backup repository compatibility
+	@test -n "$(VPS)" || (echo "VPS= is required" >&2; exit 2)
+	VPS="$(VPS)" bash core/scripts/s3-check.sh
+
+backup-now: ## Create a core backup immediately
+	@test -n "$(VPS)" || (echo "VPS= is required" >&2; exit 2)
+	VPS="$(VPS)" bash core/scripts/backup-now.sh
+
+restore-test: ## Run the local core backup restore drill
+	VPS="$(if $(VPS),$(VPS),local)" bash core/scripts/restore-test.sh
+
+access-check: ## Verify the platform staff access matrix
+	@test -n "$(VPS)" || (echo "VPS= is required" >&2; exit 2)
+	VPS="$(VPS)" bash core/scripts/access-check.sh
 
 container-release: ## Create a tag release inside a trusted Build Container
 	MODE=$(MODE) bash scripts/act/run-build-container.sh ci-release

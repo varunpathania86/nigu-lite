@@ -10,10 +10,17 @@ services:
       - --providers.file.directory=/etc/traefik/dynamic
       - --providers.file.watch=true
       - --ping=true
+      - --certificatesresolvers.cloudflare.acme.email={{ core_traefik_acme_email }}
+      - --certificatesresolvers.cloudflare.acme.storage=/letsencrypt/acme.json
+      - --certificatesresolvers.cloudflare.acme.dnschallenge=true
+      - --certificatesresolvers.cloudflare.acme.dnschallenge.provider=cloudflare
+    environment:
+      CF_DNS_API_TOKEN: "{{ core_cloudflare_acme_token }}"
     ports:
       - "443:443"
     volumes:
       - ./traefik:/etc/traefik/dynamic:ro
+      - traefik-letsencrypt:/letsencrypt
     networks: [edge]
     mem_limit: 128m
     cpus: "0.50"
@@ -64,3 +71,4 @@ networks:
 volumes:
   garage-meta:
   garage-data:
+  traefik-letsencrypt:

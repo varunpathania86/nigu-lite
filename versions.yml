@@ -4,7 +4,39 @@
 schema_version: 1
 
 # --- Edge, data, identity, operations (core, S3) ---
-images: {}
+images:
+  mariadb:
+    version: "11.8.9"
+    image: mariadb
+    digest: sha256:6e562000e74ce36a9c7cc1302e462c271e3e3a5e0e7ae0ec2ab5f71f0f586f02
+  lldap:
+    version: v0.6.3
+    image: lldap/lldap
+    digest: sha256:90b849059c42ed8f92b95624ae71e38ca137a994736c68fb25dd167f2bbc9808
+  authelia:
+    version: "4.39.28"
+    image: authelia/authelia
+    digest: sha256:a9931f4443882fcc43bc368bffd40b51ff1867045d46c8dc2e87fb2b03a32178
+  wg_portal:
+    version: v2.3.1
+    image: wgportal/wg-portal
+    digest: sha256:4d70858f1a51a3fa2ce4f5872536a89b6598e8033fddf93853bfe7df1f9165e4
+  beszel:
+    version: "0.21.2"
+    image: henrygd/beszel
+    digest: sha256:d436e1a3fd53cb781df5e06aed6647242ce3fb57b95665cd1ee6923ca45c58a2
+  dozzle:
+    version: v11.5.0
+    image: amir20/dozzle
+    digest: sha256:8593ef30bbc4dc721afb2f064c91cae54e74cd1f7f0f43460346fa713733f256
+  dbgate:
+    version: "7.3.6-alpine"
+    image: dbgate/dbgate
+    digest: sha256:ead7cef49bb784190826e5f1072e84906e55ab21ec4358dc9750b5af3169b1b5
+  restic:
+    version: "0.20.0"
+    image: restic/restic
+    digest: sha256:c6d6b4616e3980854c0cbb929c8a063549d5b61ee5ba422c0a4d3c3724b6ca91
 local:
   simulator:
     base_image: "ubuntu:24.04"

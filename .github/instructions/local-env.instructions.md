@@ -20,6 +20,8 @@ applyTo: 'local/**,deployments/local.yml'
 - wg-portal and LLDAP test users (`admin`, `ops`, `support`) run locally for access tests.
 - Keep the simulator capped at ~8 GB RAM like the VPS.
 - `make local-reset` wipes everything; tests must not depend on leftover state.
+- Stage 3 enables MariaDB, LLDAP, Authelia, wg-portal, Beszel, Dozzle and DBGate behind the existing Traefik.
+- Core operation checks are `make access-check VPS=local`, `make s3-check VPS=local` and `make restore-test VPS=local`.
 - Run `make test-integration`, `make restore-test` and before/after `make bench SCENARIO=` here.
 - Local benchmarks are for comparison only, never acceptance.
 - Update `local/README.md` when targets, ports or prerequisites change.

@@ -1,6 +1,6 @@
 # core
 
-> Shared platform services on every VPS. Owner: varunpathania86 · Status: experimental (planned for Stage 3)
+> Shared platform services on every VPS. Owner: varunpathania86 · Status: active (Stage 3)
 
 ## Overview
 
@@ -26,24 +26,35 @@ flowchart LR
 
 ## Quick start
 
-Not deployable yet. From Stage 3: `make local-deploy`, then `make deploy VPS=<vps>`.
+- `make local-up`
+- `make local-deploy`
+- `make local-status`
+- `make access-check VPS=local`
+- `make restore-test VPS=local`
 
 ## Structure
 
-Planned: `ansible/` (roles `host`, `edge`, `data`, `identity`, `backups`, `metrics`, `cloudflare`) and `scripts/`.
+| Path | Purpose |
+|---|---|
+| `ansible/roles/platform/` | Host, edge, data, identity, staff tools and backup role |
+| `scripts/` | Operational Make target implementations |
 
 ## Configuration
 
-Selected per VPS by `core_services` in `deployments/<vps>.yml`; variables in `group_vars`; secrets in Vault.
+Selected by `core_services` in `deployments/<vps>.yml`. Images are pinned in `versions.yml`; runtime
+values live in `group_vars`. Production secrets use Vault. Local values are synthetic.
 
 ## Operations
 
-See master-plan.md §4 (services), §3.4 (Cloudflare) and §13.1 (staff access matrix).
+The Operations Container applies the same role over SSH. `make backup-now VPS=local`,
+`make access-check VPS=local`, `make s3-check VPS=local` and `make restore-test VPS=local` exercise S3
+operations without deploying an application.
 
 ## Tests
 
-Integration tests from Stage 3: health, per-tenant DB provisioning, backup → restore, access matrix.
+Unit tests render Compose, routes and data provisioning. Integration tests cover service health,
+per-tenant MariaDB isolation, `VECTOR(512)`, access rules and backup → restore.
 
 ## Related
 
-[Baseline ADR](../docs/adr/0001-platform-baseline.md) · master-plan.md §3, §4, §13
+[Core platform LLD](../docs/lld/core-platform.md) · [Baseline ADR](../docs/adr/0001-platform-baseline.md) · master-plan.md §3, §4, §13

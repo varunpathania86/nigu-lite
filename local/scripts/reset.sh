@@ -7,5 +7,9 @@ ensure_docker
 docker rm -f "$LOCAL_CONTAINER" >/dev/null 2>&1 || true
 docker volume rm nigu-local-docker nigu-local-data >/dev/null 2>&1 || true
 docker network rm "$LOCAL_NETWORK" >/dev/null 2>&1 || true
-rm -f "$LOCAL_SSH/known_hosts"
+rm -f \
+  "$LOCAL_SSH/id_ed25519" \
+  "$LOCAL_SSH/id_ed25519.pub" \
+  "$LOCAL_SSH/authorized_keys" \
+  "$LOCAL_SSH/known_hosts"
 echo "Local VPS simulator state was reset"

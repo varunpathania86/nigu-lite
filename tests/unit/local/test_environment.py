@@ -55,6 +55,10 @@ class LocalTemplateTests(unittest.TestCase):
         router = document["http"]["routers"]["local-test"]
         self.assertEqual(router["rule"], "Host(`test-school-a.localhost`)")
         self.assertEqual(router["tls"], {})
+        rendered_compose = self.environment.get_template("compose.yml.j2").render(**self.values)
+        compose = yaml.safe_load(rendered_compose)
+        commands = compose["services"]["traefik"]["command"]
+        self.assertTrue(any("acme.dnschallenge.provider=cloudflare" in item for item in commands))
 
     def test_image_pins_match_versions_file(self):
         versions = yaml.safe_load((ROOT / "versions.yml").read_text(encoding="utf-8"))["local"]
@@ -82,14 +86,22 @@ class LocalTemplateTests(unittest.TestCase):
 
 
 class LocalLifecycleTests(unittest.TestCase):
-    def test_start_refreshes_host_key_before_waiting_for_ssh(self):
+    def test_start_records_runtime_host_key_after_ssh_is_ready(self):
         script = (ROOT / "local/scripts/up.sh").read_text(encoding="utf-8")
-        self.assertLess(script.index('rm -f "$known_hosts"'), script.index("ssh -i"))
+        ready = script.index("systemctl is-active ssh")
+        host_key = script.index("cat /etc/ssh/ssh_host_ed25519_key.pub")
+        self.assertLess(ready, host_key)
+        self.assertIn("printf 'nigu-local-vps %s\\n'", script)
 
     def test_systemd_runtime_override_is_explicit(self):
         script = (ROOT / "local/scripts/up.sh").read_text(encoding="utf-8")
         self.assertIn("--user 0:0", script)
         self.assertIn("--privileged", script)
+
+    def test_reset_removes_ephemeral_ssh_material(self):
+        script = (ROOT / "local/scripts/reset.sh").read_text(encoding="utf-8")
+        for name in ("id_ed25519", "id_ed25519.pub", "authorized_keys", "known_hosts"):
+            self.assertIn(f'"$LOCAL_SSH/{name}"', script)
 
 
 class LocalDocsTests(unittest.TestCase):

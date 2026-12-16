@@ -1,0 +1,268 @@
+---
+- name: Ensure host packages are installed
+  ansible.builtin.apt:
+    name:
+      - curl
+      - fail2ban
+      - restic
+      - rclone
+      - ufw
+      - unattended-upgrades
+      - wireguard-tools
+    state: present
+    update_cache: true
+  tags: [host_kernel]
+
+- name: Configure IPv4 forwarding
+  ansible.posix.sysctl:
+    name: net.ipv4.ip_forward
+    value: "1"
+    state: present
+    reload: true
+  tags: [host_kernel]
+
+- name: Allow WireGuard UDP through UFW
+  community.general.ufw:
+    rule: allow
+    port: "51820"
+    proto: udp
+  tags: [host_kernel]
+
+- name: Deny public MariaDB access through UFW
+  community.general.ufw:
+    rule: deny
+    port: "3306"
+    proto: tcp
+  tags: [host_kernel]
+
+- name: Create core platform directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - {path: "{{ core_root }}", mode: "0755"}
+    - {path: "{{ core_root }}/authelia", mode: "0750"}
+    - {path: "{{ core_root }}/mariadb", mode: "0750"}
+    - {path: "{{ core_root }}/wg-portal", mode: "0750"}
+    - {path: "{{ core_root }}/backups", mode: "0750"}
+
+- name: Generate local Authelia OIDC signing key
+  community.crypto.openssl_privatekey:
+    path: "{{ core_root }}/authelia/oidc.pem"
+    type: RSA
+    size: 2048
+    owner: 1000
+    group: 1000
+    mode: "0600"
+
+- name: Read local Authelia OIDC signing key
+  ansible.builtin.slurp:
+    src: "{{ core_root }}/authelia/oidc.pem"
+  register: core_oidc_private_key
+
+- name: Render MariaDB tenant initialization
+  ansible.builtin.template:
+    src: init-tenants.sql.j2
+    dest: "{{ core_root }}/mariadb/init-tenants.sql"
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Render Authelia configuration
+  ansible.builtin.template:
+    src: authelia.yml.j2
+    dest: "{{ core_root }}/authelia/configuration.yml"
+    owner: root
+    group: 1000
+    mode: "0640"
+
+- name: Render wg-portal configuration
+  ansible.builtin.template:
+    src: wg-portal.yml.j2
+    dest: "{{ core_root }}/wg-portal/config.yml"
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Render core Compose project
+  ansible.builtin.template:
+    src: compose.yml.j2
+    dest: "{{ core_root }}/compose.yml"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Render staff Traefik routes
+  ansible.builtin.template:
+    src: staff-routes.yml.j2
+    dest: "{{ core_edge_dynamic_dir }}/core.yml"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Render backup environment
+  ansible.builtin.template:
+    src: restic.env.j2
+    dest: "{{ core_root }}/backups/restic.env"
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Deploy core Compose project
+  community.docker.docker_compose_v2:
+    project_name: "{{ core_project_name }}"
+    project_src: "{{ core_root }}"
+    files:
+      - compose.yml
+    state: present
+    pull: always
+
+- name: Verify MariaDB readiness
+  community.docker.docker_container_exec:
+    container: "{{ core_project_name }}-mariadb-1"
+    command: healthcheck.sh --connect --innodb_initialized
+  register: core_mariadb_health
+  retries: 30
+  delay: 2
+  until: core_mariadb_health.rc == 0
+  changed_when: false
+
+- name: Inspect LLDAP container address
+  community.docker.docker_container_info:
+    name: "{{ core_project_name }}-lldap-1"
+  register: core_lldap_container
+
+- name: Log in to LLDAP API
+  ansible.builtin.uri:
+    url: "http://{{ core_lldap_container.container.NetworkSettings.Networks[core_data_network].IPAddress }}:17170/auth/simple/login"
+    method: POST
+    body_format: json
+    body:
+      username: "{{ core_lldap_user_dn }}"
+      password: "{{ core_lldap_admin_password }}"
+    return_content: true
+    status_code: 200
+  register: core_lldap_login
+
+- name: Read LLDAP groups
+  ansible.builtin.uri:
+    url: "http://{{ core_lldap_container.container.NetworkSettings.Networks[core_data_network].IPAddress }}:17170/api/graphql"
+    method: POST
+    body_format: json
+    headers:
+      Authorization: "Bearer {{ core_lldap_login.json.token }}"
+    body:
+      query: "{ groups { id displayName } }"
+    return_content: true
+    status_code: 200
+  register: core_lldap_groups
+
+- name: Create missing staff groups
+  ansible.builtin.uri:
+    url: "http://{{ core_lldap_container.container.NetworkSettings.Networks[core_data_network].IPAddress }}:17170/api/graphql"
+    method: POST
+    body_format: json
+    headers:
+      Authorization: "Bearer {{ core_lldap_login.json.token }}"
+    body:
+      query: "mutation { createGroup(name: \"{{ item }}\") { id displayName } }"
+    status_code: 200
+  loop: "{{ core_staff_groups }}"
+  when: item not in (core_lldap_groups.json.data.groups | map(attribute='displayName') | list)
+  register: core_lldap_created_groups
+  failed_when: "'errors' in core_lldap_created_groups.json"
+  changed_when: core_lldap_created_groups.json.data is defined
+
+- name: Read LLDAP users
+  ansible.builtin.uri:
+    url: "http://{{ core_lldap_container.container.NetworkSettings.Networks[core_data_network].IPAddress }}:17170/api/graphql"
+    method: POST
+    body_format: json
+    headers:
+      Authorization: "Bearer {{ core_lldap_login.json.token }}"
+    body:
+      query: "{ users { id } }"
+    return_content: true
+    status_code: 200
+  register: core_lldap_users
+
+- name: Create missing synthetic staff users
+  ansible.builtin.uri:
+    url: "http://{{ core_lldap_container.container.NetworkSettings.Networks[core_data_network].IPAddress }}:17170/api/graphql"
+    method: POST
+    body_format: json
+    headers:
+      Authorization: "Bearer {{ core_lldap_login.json.token }}"
+    body:
+      query: >-
+        mutation { createUser(user: {id: "{{ item.id }}", email: "{{ item.email }}",
+        displayName: "{{ item.id }}"}) { id } }
+    status_code: 200
+  loop: "{{ core_staff_users }}"
+  when: item.id not in (core_lldap_users.json.data.users | map(attribute='id') | list)
+  register: core_lldap_created_users
+  failed_when: "'errors' in core_lldap_created_users.json"
+  changed_when: core_lldap_created_users.json.data is defined
+
+- name: Refresh LLDAP groups and memberships
+  ansible.builtin.uri:
+    url: "http://{{ core_lldap_container.container.NetworkSettings.Networks[core_data_network].IPAddress }}:17170/api/graphql"
+    method: POST
+    body_format: json
+    headers:
+      Authorization: "Bearer {{ core_lldap_login.json.token }}"
+    body:
+      query: "{ groups { id displayName users { id } } }"
+    return_content: true
+    status_code: 200
+  register: core_lldap_groups_after
+
+- name: Assign staff users to platform groups
+  ansible.builtin.uri:
+    url: "http://{{ core_lldap_container.container.NetworkSettings.Networks[core_data_network].IPAddress }}:17170/api/graphql"
+    method: POST
+    body_format: json
+    headers:
+      Authorization: "Bearer {{ core_lldap_login.json.token }}"
+    body:
+      query: >-
+        mutation { addUserToGroup(userId: "{{ item.0.id }}", groupId:
+        {{ (core_lldap_groups_after.json.data.groups |
+        selectattr('displayName', 'equalto', item.1) | map(attribute='id') | first) }}) { ok } }
+    status_code: 200
+  loop: "{{ core_staff_users | subelements('groups') }}"
+  when: >-
+    item.0.id not in
+    ((core_lldap_groups_after.json.data.groups |
+    selectattr('displayName', 'equalto', item.1) | map(attribute='users') | first) |
+    map(attribute='id') | list)
+  register: core_lldap_memberships
+  failed_when: "'errors' in core_lldap_memberships.json"
+  changed_when: core_lldap_memberships.json.data is defined
+
+- name: Set synthetic staff passwords
+  community.general.ldap_passwd:
+    server_uri: "ldap://{{ core_lldap_container.container.NetworkSettings.Networks[core_data_network].IPAddress }}:3890"
+    bind_dn: "uid={{ core_lldap_user_dn }},ou=people,{{ core_lldap_base_dn }}"
+    bind_pw: "{{ core_lldap_admin_password }}"
+    dn: "uid={{ item.id }},ou=people,{{ core_lldap_base_dn }}"
+    passwd: "{{ item.password }}"
+  loop: "{{ core_staff_users }}"
+
+- name: Verify core container health
+  community.docker.docker_container_info:
+    name: "{{ item }}"
+  loop:
+    - "{{ core_project_name }}-lldap-1"
+    - "{{ core_project_name }}-authelia-1"
+    - "{{ core_project_name }}-wg-portal-1"
+    - "{{ core_project_name }}-beszel-1"
+    - "{{ core_project_name }}-dozzle-1"
+    - "{{ core_project_name }}-dbgate-1"
+  register: core_container_health
+  retries: 30
+  delay: 2
+  until: core_container_health.container.State.Health.Status == "healthy"

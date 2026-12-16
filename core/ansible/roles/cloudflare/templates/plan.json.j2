@@ -1,0 +1,6 @@
+{{ {
+  "zone": core_cloudflare_zone,
+  "mode": "check-only",
+  "records": core_cloudflare_dns_records,
+  "cache_rules": core_cloudflare_cache_rules
+} | to_json }}

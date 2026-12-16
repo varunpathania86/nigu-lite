@@ -20,3 +20,85 @@ local_garage_rpc_secret: 0123456789abcdef0123456789abcdef0123456789abcdef0123456
 local_garage_admin_token: local-stage2-admin-token
 local_garage_metrics_token: local-stage2-metrics-token
 local_s3_api_address: http://garage:3900
+
+# --- Role: platform ---
+# Image names, versions and ports come first. Values mirror versions.yml.
+mariadb_image: "mariadb:11.8.9@sha256:6e562000e74ce36a9c7cc1302e462c271e3e3a5e0e7ae0ec2ab5f71f0f586f02"
+lldap_image: "lldap/lldap:v0.6.3@sha256:90b849059c42ed8f92b95624ae71e38ca137a994736c68fb25dd167f2bbc9808"
+authelia_image: "authelia/authelia:4.39.28@sha256:a9931f4443882fcc43bc368bffd40b51ff1867045d46c8dc2e87fb2b03a32178"
+wg_portal_image: "wgportal/wg-portal:v2.3.1@sha256:4d70858f1a51a3fa2ce4f5872536a89b6598e8033fddf93853bfe7df1f9165e4"
+beszel_image: "henrygd/beszel:0.21.2@sha256:d436e1a3fd53cb781df5e06aed6647242ce3fb57b95665cd1ee6923ca45c58a2"
+dozzle_image: "amir20/dozzle:v11.5.0@sha256:8593ef30bbc4dc721afb2f064c91cae54e74cd1f7f0f43460346fa713733f256"
+dbgate_image: "dbgate/dbgate:7.3.6-alpine@sha256:ead7cef49bb784190826e5f1072e84906e55ab21ec4358dc9750b5af3169b1b5"
+restic_image: "restic/restic:0.20.0@sha256:c6d6b4616e3980854c0cbb929c8a063549d5b61ee5ba422c0a4d3c3724b6ca91"
+core_edge_port: 443
+core_traefik_acme_email: local@example.invalid
+core_cloudflare_acme_token: local-stage3-cloudflare-token
+
+core_project_name: nigu-core
+core_root: /opt/nigu-core
+core_edge_network: nigu-local_edge
+core_data_network: nigu-local_data
+core_edge_dynamic_dir: /opt/nigu-local/traefik
+core_public_domain: nigu.localhost
+core_wireguard_subnet: 10.10.0.0/24
+core_mariadb_root_password: local-stage3-root-only
+core_mariadb_root_host: "%"
+core_tenant_databases:
+  - id: test-company-a
+    database: test_company_a
+    username: test_company_a
+    password: local-test-company-a
+  - id: test-company-b
+    database: test_company_b
+    username: test_company_b
+    password: local-test-company-b
+core_lldap_jwt_secret: local-stage3-lldap-jwt-secret-not-production
+core_lldap_admin_password: local-stage3-admin-password
+core_lldap_base_dn: dc=nigu,dc=test
+core_lldap_user_dn: admin
+core_staff_groups:
+  - admin
+  - ops
+  - support
+core_staff_users:
+  - id: admin
+    email: admin@nigu.test
+    password: local-stage3-admin-password
+    groups: [admin]
+  - id: ops
+    email: ops@nigu.test
+    password: local-stage3-ops-password
+    groups: [ops]
+  - id: support
+    email: support@nigu.test
+    password: local-stage3-support-password
+    groups: [support]
+core_authelia_session_secret: local-stage3-authelia-session-secret-not-production
+core_authelia_storage_encryption_key: local-stage3-authelia-storage-key-not-production
+core_authelia_oidc_hmac_secret: local-stage3-oidc-hmac-not-production
+core_wg_portal_oidc_client_secret: local-stage3-wg-portal-oidc
+core_oidc_internal_url: http://authelia:9091
+core_wg_portal_admin_password: local-stage3-vpn-admin
+core_wg_portal_csrf_secret: local-stage3-vpn-csrf
+core_wg_portal_session_secret: local-stage3-vpn-session
+core_dbx_trusted_auth_secret: local-stage3-dbx-trusted-header
+core_backup_password: local-stage3-restic-password
+core_backup_repository: s3:http://garage:3900/nigu-local/core
+core_backup_path: /opt/nigu-core
+core_s3_access_key: "{{ local_s3_access_key }}"
+core_s3_secret_key: "{{ local_s3_secret_key }}"
+
+# --- Role: cloudflare ---
+core_cloudflare_output: "{{ core_root }}/cloudflare"
+core_cloudflare_zone: nigu.test
+core_cloudflare_dns_records:
+  - name: local.nigu.test
+    type: A
+    content: 127.0.0.1
+    proxied: false
+  - name: vpn.nigu.test
+    type: CNAME
+    content: local.nigu.test
+    proxied: false
+core_cloudflare_cache_rules: []

@@ -16,6 +16,10 @@ wireguard:
 upgrade_day: saturday
 core_services:
   - edge
+  - data
+  - identity
+  - backups
+  - metrics
 products:
   erp:
     tenants:
