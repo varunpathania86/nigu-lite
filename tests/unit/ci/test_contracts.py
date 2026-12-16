@@ -233,5 +233,27 @@ class PagesTests(unittest.TestCase):
         self.assertIn("sbom.cdx.json", page)
 
 
+class ScanContractTests(unittest.TestCase):
+    """Every Trivy filesystem scan must skip the git metadata and the ephemeral cache.
+
+    The `.cache/` tree holds auto-generated, gitignored local-simulator SSH keys and
+    transient Build Container run dirs; Trivy's `fs` scanner ignores `.gitignore`, so
+    skipping it is explicit to keep secret scans focused on committed source.
+    Trivy's `--skip-dirs` is a multi-value flag, so each value uses `=` syntax to
+    avoid consuming the positional scan target.
+    """
+
+    def _assert_scan_contract(self, text: str) -> None:
+        tokens = text.replace("\\\n", " ").split()
+        for required in ("--skip-dirs=.git", "--skip-dirs=.cache"):
+            self.assertIn(required, tokens, f"missing {required} in scan directives")
+
+    def test_pre_commit_trivy_secret_skips_cache(self):
+        self._assert_scan_contract((ROOT / ".pre-commit-config.yaml").read_text(encoding="utf-8"))
+
+    def test_makefile_trivy_scans_skip_cache(self):
+        self._assert_scan_contract((ROOT / "Makefile").read_text(encoding="utf-8"))
+
+
 if __name__ == "__main__":
     unittest.main()

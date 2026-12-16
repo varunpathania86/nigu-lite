@@ -15,7 +15,8 @@ PYTHON := $(MISE) exec python@3.14.10 -- python
 endif
 OUT_DIR ?= report
 MODE ?= worktree
-NIGU_REGISTRY_PORT ?= 5000
+# Override for local OCI registry; defaults to 5050 to avoid conflicts on common ports (e.g. 5000)
+NIGU_REGISTRY_PORT ?= 5050
 HOST_PYTHON ?= python3
 
 .PHONY: help setup doctor lint test-unit scan check-docs fix-docs \
@@ -47,9 +48,9 @@ else
 	MODE=$(MODE) bash scripts/act/run-build-container.sh ci-test-unit
 endif
 
-scan: ## Run Trivy in an ephemeral Build Container
+scan: ## Run Trivy in an ephemeral Build Container (always runs trivy directly, no build container wrapper)
 ifeq ($(NIGU_BUILD_CONTAINER),1)
-	trivy fs --scanners secret,misconfig,vuln --exit-code 1 --severity HIGH,CRITICAL --skip-dirs .git .
+	trivy fs --scanners secret,misconfig,vuln --exit-code 1 --severity HIGH,CRITICAL --skip-dirs=.git --skip-dirs=.cache .
 else
 	MODE=$(MODE) bash scripts/act/run-build-container.sh ci-scan
 endif
@@ -79,7 +80,7 @@ ci-scan: ## Internal Build Container Trivy target
 	@status=0; \
 	trivy fs --scanners secret,misconfig,vuln --skip-db-update --skip-check-update \
 		--ignore-unfixed --exit-code 1 --severity HIGH,CRITICAL \
-		--format json --output $(OUT_DIR)/trivy-report.json --skip-dirs .git . || status=$$?; \
+		--format json --output $(OUT_DIR)/trivy-report.json --skip-dirs=.git --skip-dirs=.cache . || status=$$?; \
 	trivy convert --format sarif --output $(OUT_DIR)/trivy.sarif $(OUT_DIR)/trivy-report.json; \
 	ruff check --exit-zero --output-format=sarif --output-file $(OUT_DIR)/ruff.sarif .; \
 	$(PYTHON) scripts/ci/job.py --job scan --output $(OUT_DIR)/parts/scan.json \
@@ -146,7 +147,7 @@ ci-security-reports: ## Generate static security and SBOM reports
 	mkdir -p $(OUT_DIR)/public/security $(OUT_DIR)/public/sbom
 	trivy fs --scanners secret,misconfig,vuln --skip-db-update --skip-check-update \
 		--file-patterns "pip:requirements-ci.txt" --list-all-pkgs \
-		--format json --output $(OUT_DIR)/trivy-report.json --skip-dirs .git .
+		--format json --output $(OUT_DIR)/trivy-report.json --skip-dirs=.git --skip-dirs=.cache
 	trivy convert --format sarif --output $(OUT_DIR)/public/security/trivy-results.sarif \
 		$(OUT_DIR)/trivy-report.json
 	cd /opt/trivy-templates && trivy convert --format template --template "@contrib/html.tpl" \

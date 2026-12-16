@@ -31,7 +31,7 @@ flowchart LR
 
 | Path | Purpose |
 |---|---|
-| `act.sh` | Runs the selected workflow through Act |
+| `act.sh` | Runs the selected workflow through Act; normalizes report ownership before the stale-output cleanup, defaults to port 5050 for the local OCI registry |
 | `run-build-container.sh` | Transfers a snapshot and manages the disposable Build Container |
 | `python.sh` | Selects the pinned Workspace Python or fallback interpreter |
 | `registry.sh` | Starts and stops the persistent local OCI registry |

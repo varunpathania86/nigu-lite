@@ -3,7 +3,7 @@ set -euo pipefail
 
 ACTION="${1:-status}"
 NAME="nigu-s1-registry"
-PORT="${NIGU_REGISTRY_PORT:-5000}"
+PORT="${NIGU_REGISTRY_PORT:-5050}"
 IMAGE="registry:2@sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373"
 
 case "$ACTION" in

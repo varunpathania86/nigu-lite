@@ -209,3 +209,5 @@ deletions in dry-run or execution mode.
 | 2026-11-21 | S1 | Defined Workspace, Build Container, registry and snapshot boundaries |
 | 2026-11-23 | S2 | Added visible clean/finding Reviewdog summaries to pull requests |
 | 2026-11-23 | S2 | Enabled full parallelism for independent module builds |
+| 2026-12-16 | S2 | `act.sh` chowns the report dir before the stale-output cleanup so root-owned leftovers are removed |
+| 2026-12-16 | S2 | Changed local OCI registry default port from 5000 to 5050 across all scripts and Makefile defaults to avoid host port conflicts |

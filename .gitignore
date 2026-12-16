@@ -32,3 +32,4 @@ bench-tenants/
 .idea/
 .DS_Store
 *.swp
+.zed/debug.json

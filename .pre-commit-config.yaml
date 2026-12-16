@@ -79,7 +79,7 @@ repos:
         stages: [commit-msg]
       - id: trivy-secret
         name: Trivy secret scan
-        entry: trivy fs --scanners secret --exit-code 1 --quiet --skip-dirs .git .
+        entry: trivy fs --scanners secret --exit-code 1 --quiet --skip-dirs=.git --skip-dirs=.cache .
         language: system
         pass_filenames: false
         always_run: true
