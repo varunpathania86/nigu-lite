@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.7",
-  "serialNumber": "urn:uuid:80c53775-6867-495d-90e7-e30925a5351b",
+  "serialNumber": "urn:uuid:69627da3-1433-48fa-9764-114aa09916b6",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-11-23T21:32:41+00:00",
+    "timestamp": "2026-12-16T23:47:22+00:00",
     "tools": {
       "components": [
         {
@@ -20,7 +20,7 @@
       ]
     },
     "component": {
-      "bom-ref": "6f594b3c-c320-4ab7-b69d-69e5a95341bb",
+      "bom-ref": "df9cfc61-a09b-4f53-8df5-f38e7b06fbd0",
       "type": "application",
       "name": ".",
       "properties": [
@@ -33,7 +33,7 @@
   },
   "components": [
     {
-      "bom-ref": "c313822c-0109-4e22-b720-6d2c03efe3ca",
+      "bom-ref": "45e19eb7-d9b3-4caf-877c-a535ebfefb2e",
       "type": "application",
       "name": "requirements-ci.txt",
       "properties": [
@@ -210,13 +210,7 @@
   ],
   "dependencies": [
     {
-      "ref": "6f594b3c-c320-4ab7-b69d-69e5a95341bb",
-      "dependsOn": [
-        "c313822c-0109-4e22-b720-6d2c03efe3ca"
-      ]
-    },
-    {
-      "ref": "c313822c-0109-4e22-b720-6d2c03efe3ca",
+      "ref": "45e19eb7-d9b3-4caf-877c-a535ebfefb2e",
       "dependsOn": [
         "pkg:pypi/allure-pytest@2.16.2",
         "pkg:pypi/jinja2@3.1.6",
@@ -226,6 +220,12 @@
         "pkg:pypi/pyyaml@6.0.3",
         "pkg:pypi/ruff@0.17.6",
         "pkg:pypi/zizmor@1.32.0"
+      ]
+    },
+    {
+      "ref": "df9cfc61-a09b-4f53-8df5-f38e7b06fbd0",
+      "dependsOn": [
+        "45e19eb7-d9b3-4caf-877c-a535ebfefb2e"
       ]
     },
     {
